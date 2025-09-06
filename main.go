@@ -28,6 +28,8 @@ type DailyLogger struct {
 	prefix      string
 }
 
+const formatDate string = "2006-01-02"
+
 func NewDailyLogger(dir string, retentionDays int, prefix string) (*DailyLogger, error) {
 	if retentionDays < 1 {
 		return nil, errors.New("retentionDays must be >= 1")
@@ -57,13 +59,13 @@ func (l *DailyLogger) Close() error {
 }
 
 func (l *DailyLogger) filenameFor(t time.Time) string {
-	date := t.Format("2006-01-02")
+	date := t.Format(formatDate)
 	name := fmt.Sprintf("%s-%s.log", l.prefix, date)
 	return filepath.Join(l.dir, name)
 }
 
 func (l *DailyLogger) rotateIfNeededLocked(now time.Time) error {
-	today := now.Format("2006-01-02")
+	today := now.Format(formatDate)
 	if today == l.currentDate && l.file != nil {
 		return nil
 	}
@@ -226,7 +228,7 @@ func main() {
 	logDir := getenv("LOG_DIR", "./logs")
 	retention := atoiDefault(getenv("LOG_RETENTION_DAYS", "7"), 7)
 	prefix := getenv("LOG_PREFIX", "app")
-	addr := getenv("PORT", ":8080")
+	addr := getenv("HTTP_ADDR", ":8080")
 
 	dl, err := NewDailyLogger(logDir, retention, prefix)
 	if err != nil {
