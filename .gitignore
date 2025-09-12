@@ -3,6 +3,7 @@ logs
 *.log
 *.local
 .env
+build/*
 
 # Editor directories and files
 .vscode/*
