@@ -20,12 +20,11 @@ import (
 type DailyLogger struct {
 	dir           string
 	retentionDays int
-
-	mu          sync.Mutex
-	currentDate string
-	file        *os.File
-	stdlog      *log.Logger
-	prefix      string
+	mu            sync.Mutex
+	currentDate   string
+	file          *os.File
+	stdlog        *log.Logger
+	prefix        string
 }
 
 const formatDate string = "2006-01-02"
@@ -158,12 +157,12 @@ func normalizeLevel(lv string) string {
 // ---------- HTTP API ----------
 
 type logRequest struct {
-	URL       string            `json:"url"`
-	TimeStamp string            `json:"timestamp"`
-	Level     string            `json:"level"`
-	Message   string            `json:"message"`
-	Meta      map[string]string `json:"meta"`
-	UserAgent string            `json:"userAgent"`
+	URL       string         `json:"url"`
+	TimeStamp string         `json:"timestamp"`
+	Level     string         `json:"level"`
+	Message   string         `json:"message"`
+	Meta      map[string]any `json:"meta"`
+	UserAgent string         `json:"userAgent"`
 }
 
 func withCORS(next http.Handler) http.Handler {
@@ -205,9 +204,13 @@ func makeServer(logger *DailyLogger, addr string) *http.Server {
 			return
 		}
 		if req.Meta == nil {
-			req.Meta = map[string]string{}
+			req.Meta = map[string]any{}
 		}
-		if err := logger.Write(req.Level, req.Message, req.Meta); err != nil {
+		meta := make(map[string]string)
+		for k, v := range req.Meta {
+			meta[k] = fmt.Sprint(v)
+		}
+		if err := logger.Write(req.Level, req.Message, meta); err != nil {
 			http.Error(w, "write failed: "+err.Error(), http.StatusInternalServerError)
 			return
 		}
